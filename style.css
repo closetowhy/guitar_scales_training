@@ -228,7 +228,6 @@ body {
   .fret, .header {
     width: 50px;
     height: 40px;
-    background-color: #555;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -243,13 +242,21 @@ body {
     font-weight: bold;
   }
   
+  .fret {
+    background: var(--base-bg, #555);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s, filter 0.2s;
+  }
+
   .fret:hover {
-    background-color: #777;
+    filter: brightness(1.4);
     transform: scale(1.05);
-    transition: 0.2s;
   }
   
   .fret.highlight {
+    background: var(--hl-bg, #fff);
+    color: #000;
     font-weight: bold;
   }
   
@@ -266,7 +273,8 @@ body {
     right: 4px;
   }
   
-  .fret.open-string {
+  .fret.open-string,
+  .fret.octave-fret {
     /* border: 2px solid #ffffff66;
     font-weight: bold; */
     box-shadow: inset 0 0 5px #cccccc88;
@@ -411,4 +419,36 @@ white-space: pre;
 .progression-chord {
   width: 60px; /* фіксована ширина для акорду */
   text-align: center;
+}
+
+.lock-wrapper {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.lock-wrapper label {
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+#lock-scale-checkbox {
+  transform: scale(1.2);
+  margin-right: 8px;
+}
+
+.board-controls {
+  margin: 10px 0;
+  text-align: center;
+}
+
+.strings-hint {
+  color: #ffcc00;
+  font-size: 0.9rem;
+  margin: 8px 0 0;
+}
+
+#scale-degrees-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

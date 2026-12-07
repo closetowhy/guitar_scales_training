@@ -8,7 +8,6 @@
   <link rel="icon" type="image/png" href="icons8-rock-music-100.png">
 </head>
 <body>
-  
   <div class="container">
     <h1>Підбір гамм на грифі</h1>
 
@@ -35,9 +34,8 @@
       </div>
 
       <div class="controls">
-
         <div id="strings-select">
-            <p>Оберіть струни:</p>
+          <p>Оберіть струни:</p>
           <label><input type="checkbox" value="1" checked> 1</label>
           <label><input type="checkbox" value="2" checked> 2</label>
           <label><input type="checkbox" value="3" checked> 3</label>
@@ -48,74 +46,46 @@
       </div>
     </div>
 
-    <br>
-    <br>
-    <br>
-<div style="text-align: center; margin-top: 2px;">
-  <label style="font-size: 1.1rem; cursor: pointer;">
-    <input type="checkbox" id="lock-scale-checkbox" style="transform: scale(1.2); margin-right: 8px;">
-    Lock Scale
-  </label>
-</div>
-
-<!-- <label for="fret-count-input">Кількість ладів: </label>
-<input type="number" id="fret-count-input" min="5" max="24" value="15" />
-<button id="update-fretboard">Оновити гриф</button> -->
-<!-- Від: <input type="number" id="fret-from" value="0" min="0" max="15">
-До: <input type="number" id="fret-to" value="15" min="0" max="15">
-<button id="update-fretboard">Оновити</button> -->
+    <div class="lock-wrapper">
+      <label>
+        <input type="checkbox" id="lock-scale-checkbox">
+        Зафіксувати гаму
+      </label>
+    </div>
 
     <div id="fretboard-wrapper">
       <div class="fretboard-center">
         <div id="fretboard"></div>
       </div>
     </div>
-      <div style="margin-top: 10px; margin-bottom: 10px; text-align: center;">
-      <button id="clear-button">Clear</button>
+    <p id="strings-hint" class="strings-hint" hidden>Не обрано жодної струни: увімкніть хоча б одну, щоб побачити гаму.</p>
+
+    <div class="board-controls">
+      <button id="clear-button">Очистити</button>
       <br>
       <div class="tuning-preset-wrapper">
-        <span class="tuning-label">Tuning preset</span>
+        <span class="tuning-label">Стрій</span>
         <select id="tuning-preset-select"></select>
       </div>
-
       <div class="fret-count-wrapper">
-      <span class="fret-count-label">Frets</span>
-      <input
-        id="fret-count-input"
-        type="number"
-        min="1"
-        max="24"
-        value="15"
-      />
-    </div>
+        <span class="fret-count-label">Ладів</span>
+        <input id="fret-count-input" type="number" min="1" max="24" value="15" />
+      </div>
     </div>
 
-    
-
-<div class="below-fretboard">
-  <div id="scale-degrees-panel">
-    <div class="scale-table-header">
-      <span>Ступінь</span>
-      <span>Нота</span>
-      <span>Акорд</span>
+    <div class="below-fretboard">
+      <div id="scale-degrees-panel">
+        <div class="scale-table-header">
+          <span>Ступінь</span>
+          <span>Нота</span>
+          <span id="chord-column-header">Акорд</span>
+        </div>
+        <div id="scale-degrees-body"></div>
+      </div>
+      <div id="progression-display"></div>
     </div>
-<div class="scale-degree-row"><span title="Тоніка">I</span><span id="note-1"></span><span id="chord-1"></span></div>
-<div class="scale-degree-row"><span title="Супертоніка">II</span><span id="note-2"></span><span id="chord-2"></span></div>
-<div class="scale-degree-row"><span title="Медіанта">III</span><span id="note-3"></span><span id="chord-3"></span></div>
-<div class="scale-degree-row"><span title="Субдомінанта">IV</span><span id="note-4"></span><span id="chord-4"></span></div>
-<div class="scale-degree-row"><span title="Домінанта">V</span><span id="note-5"></span><span id="chord-5"></span></div>
-<div class="scale-degree-row"><span title="Субмедіанта">VI</span><span id="note-6"></span><span id="chord-6"></span></div>
-<div class="scale-degree-row"><span title="Ведучий тон / Субтоніка">VII</span><span id="note-7"></span><span id="chord-7"></span></div>
-
   </div>
 
-  <div id="progression-display"></div>
-</div>
-
-
-
-    <script src="script.js"></script>
-  </div>
-
+  <script src="script.js"></script>
 </body>
 </html>
