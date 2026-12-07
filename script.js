@@ -91,12 +91,27 @@ function bestSpelling(rootPc, def) {
   let best = null;
   for (const letter of candidates) {
     const spelled = spellScale(letter, rootPc, def);
-    const doubles = spelled.filter(n => n.accidentals > 1).length;
-    const total = spelled.reduce((s, n) => s + n.accidentals, 0);
-    const score = doubles * 100 + total;
+    const score = spelled.reduce((sum, n) => sum + n.accidentals, 0);
     if (!best || score < best.score) best = { score, spelled };
   }
   return best.spelled;
+}
+
+const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+// Practical note name: white keys are always natural (no E#, B#, Fb, Cb, double accidentals),
+// black keys keep the sharp/flat direction chosen by the key spelling.
+function practicalName(spelledName, pc) {
+  if (SHARP_NAMES[pc].length === 1) return SHARP_NAMES[pc];
+  return spelledName.includes('b') ? FLAT_NAMES[pc] : SHARP_NAMES[pc];
+}
+
+// Cell background for a pitch class: solid for white keys, split for black keys.
+function noteBackground(pc, alpha = '') {
+  const name = DISPLAY_NAMES[pc];
+  if (!name.includes('/')) return `${colors[name[0]] || '#666'}${alpha}`;
+  const [left, right] = name.split('/').map(n => colors[n[0]] || '#666');
+  return `linear-gradient(to right, ${left}${alpha} 50%, ${right}${alpha} 50%)`;
 }
 
 function intervalLabel(semi, degree) {
@@ -235,7 +250,7 @@ function getCurrentScale() {
   if (!state.root) return null;
   const def = scaleDefs[state.scaleType] || scaleDefs.major;
   const rootPc = pcOf(state.root.midi);
-  const spelled = bestSpelling(rootPc, def);
+  const spelled = bestSpelling(rootPc, def).map(n => ({ ...n, name: practicalName(n.name, n.pc) }));
   const namesByPc = new Map(spelled.map(n => [n.pc, n.name]));
 
   // In "full" mode every octave is highlighted, otherwise one octave up from the clicked note
@@ -297,12 +312,7 @@ function createFretboard() {
       cell.dataset.midi = midi;
 
       // Base tint is stored in CSS variables so highlighting never overwrites it
-      if (name.includes('/')) {
-        const [left, right] = name.split('/').map(n => colors[n[0]] || '#666');
-        cell.style.setProperty('--base-bg', `linear-gradient(to right, ${left}22 50%, ${right}22 50%)`);
-      } else {
-        cell.style.setProperty('--base-bg', `${colors[name[0]] || '#666'}22`);
-      }
+      cell.style.setProperty('--base-bg', noteBackground(pc, '22'));
 
       cell.innerHTML = `
         <div class="note-main">${name}</div>
@@ -321,18 +331,14 @@ function renderHighlights(scale) {
   document.querySelectorAll('.fret').forEach(cell => {
     const midi = Number(cell.dataset.midi);
     const stringNumber = Number(cell.dataset.string);
-    const mainEl = cell.querySelector('.note-main');
 
     cell.classList.remove('highlight', 'tonic');
     cell.style.removeProperty('--hl-bg');
-    mainEl.textContent = DISPLAY_NAMES[pcOf(midi)];
 
     if (!scale || !state.strings.includes(stringNumber) || !scale.inScale(midi)) return;
 
-    const spelledName = scale.namesByPc.get(pcOf(midi));
     cell.classList.add('highlight');
-    cell.style.setProperty('--hl-bg', colors[spelledName[0]] || '#fff');
-    mainEl.textContent = spelledName;
+    cell.style.setProperty('--hl-bg', noteBackground(pcOf(midi)));
 
     if (pcOf(midi) === scale.rootPc) cell.classList.add('tonic');
   });
@@ -362,7 +368,7 @@ function renderDegreesTable(scale) {
     } else {
       degreeEl.textContent = intervalLabel(n.semi, n.degree);
     }
-    noteEl.textContent = n.name;
+    noteEl.textContent = DISPLAY_NAMES[n.pc];
 
     row.append(degreeEl, noteEl, chordEl);
     degreesBody.appendChild(row);
