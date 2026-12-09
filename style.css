@@ -28,37 +28,43 @@
 
 
 
-.string-control-cell {
-
-  display: grid !important;
-  grid-template-columns: 22px auto; /* ⚙  */
-  align-items: center;
-  justify-content: start;
-  column-gap: 6px;
-
-  padding: 0 6px;
+.string-control-cell,
+.corner-cell {
+  width: 96px !important;
+  min-width: 96px;
   box-sizing: border-box;
 }
 
-/* ===== gear button ===== */
+.corner-cell {
+  font-size: 13px;
+}
+
+.string-control-cell {
+  display: grid !important;
+  grid-template-columns: 22px 1fr 22px; /* − info + */
+  align-items: center;
+  column-gap: 4px;
+  padding: 0 4px;
+}
+
+.string-control-cell > * {
+  margin: 0;
+}
+
+/* ===== tuning buttons ===== */
 .string-tuning-btn {
   width: 22px;
   height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-
   border-radius: 50%;
   border: 1px solid #444;
   background: #111;
-
   color: #aaa;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: bold;
   line-height: 1;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   cursor: pointer;
   padding: 0;
 }
@@ -73,25 +79,22 @@
   transform: scale(0.9);
 }
 
-/* ===== string num ===== */
+/* ===== string number + open note ===== */
+.string-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
 .string-number {
-  font-size: 11px;
-  opacity: 0.7;
-  line-height: 1;
-  text-align: left;
+  font-size: 10px;
+  opacity: 0.6;
 }
 
-.string-control-cell > * {
-  margin: 0;
-}
-
-
-
-.string-tuning-btn {
-  font-size: 11px;
-  margin-right: 4px;
-  padding: 2px 4px;
-  cursor: pointer;
+.string-open-note {
+  font-size: 13px;
+  font-weight: bold;
 }
 
 .tuning-preset-wrapper {

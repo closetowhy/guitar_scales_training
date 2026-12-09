@@ -271,7 +271,7 @@ function createFretboard() {
 
   const header = document.createElement('div');
   header.classList.add('fret-row');
-  header.innerHTML = `<div class="header">Лад / Стр.</div>` +
+  header.innerHTML = `<div class="header corner-cell">Стр. / Лад</div>` +
     Array.from({ length: state.fretCount + 1 }, (_, f) =>
       `<div class="header">${f === 0 ? '' : f}</div>`
     ).join('');
@@ -284,17 +284,28 @@ function createFretboard() {
     const label = document.createElement('div');
     label.classList.add('header', 'string-control-cell');
 
-    const tuningBtn = document.createElement('button');
-    tuningBtn.classList.add('string-tuning-btn');
-    tuningBtn.title = 'Змінити стрій струни';
-    tuningBtn.textContent = '⚙';
-    tuningBtn.addEventListener('click', () => changeStringTuning(stringNumber));
+    const makeTuningBtn = (text, title, delta) => {
+      const btn = document.createElement('button');
+      btn.classList.add('string-tuning-btn');
+      btn.title = title;
+      btn.textContent = text;
+      btn.addEventListener('click', () => shiftStringTuning(stringNumber, delta));
+      return btn;
+    };
 
-    const numberEl = document.createElement('span');
-    numberEl.classList.add('string-number');
-    numberEl.textContent = stringNumber;
+    const openMidi = stringMidi(stringNumber);
+    const infoEl = document.createElement('span');
+    infoEl.classList.add('string-info');
+    infoEl.innerHTML = `
+      <span class="string-number">${stringNumber}</span>
+      <span class="string-open-note">${SHARP_NAMES[pcOf(openMidi)]}${octaveOf(openMidi)}</span>
+    `;
 
-    label.append(tuningBtn, numberEl);
+    label.append(
+      makeTuningBtn('−', 'Опустити на пів тону', -1),
+      infoEl,
+      makeTuningBtn('+', 'Підняти на пів тону', 1)
+    );
     row.appendChild(label);
 
     for (let fret = 0; fret <= state.fretCount; fret++) {
@@ -428,24 +439,30 @@ function handleCellClick(midi) {
   render();
 }
 
-function changeStringTuning(stringNumber) {
-  const current = stringMidi(stringNumber);
-  const input = prompt(
-    `Стрій для струни ${stringNumber} (напр. D#3 або Eb3)`,
-    `${SHARP_NAMES[pcOf(current)]}${octaveOf(current)}`
-  );
-  if (input === null) return;
+// Lowest and highest allowed open-string pitches (C1 and C6).
+const MIN_STRING_MIDI = 24;
+const MAX_STRING_MIDI = 84;
 
-  const parsed = parseNoteWithOctave(input);
-  if (!parsed) {
-    alert('Невірний формат. Приклад: D#3 або Eb3');
-    return;
-  }
+function shiftStringTuning(stringNumber, delta) {
+  const idx = 6 - stringNumber;
+  const next = state.tuning[idx] + delta;
+  if (next < MIN_STRING_MIDI || next > MAX_STRING_MIDI) return;
 
-  state.tuning[6 - stringNumber] = midiOf(parsed.pc, parsed.octave);
-  state.tuningPreset = 'custom';
+  state.tuning[idx] = next;
+  state.tuningPreset = findMatchingPreset() || 'custom';
   syncPresetSelect();
   rebuild();
+  playNote(midiToFrequency(next));
+}
+
+// Returns the preset key whose tuning equals the current one, or null.
+function findMatchingPreset() {
+  return Object.keys(tuningPresets).find(key =>
+    tuningPresets[key].tuning.every((n, i) => {
+      const p = parseNoteWithOctave(n);
+      return midiOf(p.pc, p.octave) === state.tuning[i];
+    })
+  ) || null;
 }
 
 function applyTuningPreset(key) {
