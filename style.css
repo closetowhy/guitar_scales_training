@@ -424,9 +424,132 @@ white-space: pre;
   text-align: center;
 }
 
+.mode-switch {
+  display: inline-flex;
+  margin-top: 30px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mode-btn {
+  background: #111;
+  color: #aaa;
+  border: none;
+  padding: 8px 16px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.mode-btn + .mode-btn {
+  border-left: 1px solid #555;
+}
+
+.mode-btn:hover {
+  color: #fff;
+}
+
+.mode-btn.active {
+  background: #ffcc00;
+  color: #000;
+  font-weight: bold;
+}
+
 .lock-wrapper {
   text-align: center;
-  margin-top: 40px;
+  margin-top: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ===== search mode ===== */
+.fret.picked {
+  background: var(--hl-bg, #fff);
+  color: #000;
+  font-weight: bold;
+}
+
+.fret.picked::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #111;
+  border: 2px solid #fff;
+}
+
+#scale-search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 380px;
+  max-height: 420px;
+  overflow-y: auto;
+  text-align: left;
+  padding-right: 4px;
+}
+
+.search-info {
+  color: #aaa;
+  font-size: 0.9rem;
+}
+
+.search-group {
+  background: #333;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.search-chip {
+  background: #1a1a1a;
+  color: #ddd;
+  border: 1px solid #555;
+  border-radius: 12px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.search-chip:hover {
+  border-color: #ffcc00;
+  color: #fff;
+}
+
+.search-chip.active {
+  background: #ffcc00;
+  border-color: #ffcc00;
+  color: #000;
+  font-weight: bold;
+}
+
+.search-notes {
+  display: flex;
+  gap: 8px;
+  font-family: monospace;
+  font-size: 0.95rem;
+}
+
+.search-notes span {
+  font-weight: bold;
+}
+
+.search-notes span.free {
+  color: #8fd18f;
+  font-weight: normal;
 }
 
 .lock-wrapper label {

@@ -46,7 +46,12 @@
       </div>
     </div>
 
-    <div class="lock-wrapper">
+    <div class="mode-switch">
+      <button class="mode-btn active" data-mode="pick">Підбір гами</button>
+      <button class="mode-btn" data-mode="search">Пошук гами за нотами</button>
+    </div>
+
+    <div class="lock-wrapper" id="lock-wrapper">
       <label>
         <input type="checkbox" id="lock-scale-checkbox">
         Зафіксувати гаму
@@ -83,6 +88,7 @@
         <div id="scale-degrees-body"></div>
       </div>
       <div id="progression-display"></div>
+      <div id="scale-search-panel" hidden></div>
     </div>
   </div>
 

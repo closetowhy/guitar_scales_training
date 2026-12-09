@@ -156,6 +156,12 @@ const progressionByScaleType = {
   locrian:       [[1, 7, 5], [1, 2, 1]]
 };
 
+// Order used for sorting search results: standard scales first, exotic last.
+const SCALE_PRIORITY = [
+  'major', 'minor', 'pentatonicMajor', 'pentatonicMinor', 'blues',
+  'harmonicMinor', 'melodicMinor', 'dorian', 'mixolydian', 'lydian', 'phrygian', 'locrian'
+];
+
 // ===== Tuning =====
 
 const tuningPresets = {
@@ -180,7 +186,9 @@ const state = {
   scaleType: 'major',
   showFull: true,
   strings: [1, 2, 3, 4, 5, 6],
-  root: null // { midi } of the clicked note, or null when nothing is selected
+  root: null, // { midi } of the clicked note, or null when nothing is selected
+  mode: 'pick', // 'pick' = click sets the tonic, 'search' = click collects melody notes
+  picked: [] // melody notes in search mode: [{ string, midi }]
 };
 
 const stringMidi = stringNumber => state.tuning[6 - stringNumber];
@@ -198,6 +206,9 @@ const degreesBody = document.getElementById('scale-degrees-body');
 const chordHeader = document.getElementById('chord-column-header');
 const progressionContainer = document.getElementById('progression-display');
 const stringsHint = document.getElementById('strings-hint');
+const searchPanel = document.getElementById('scale-search-panel');
+const lockWrapper = document.getElementById('lock-wrapper');
+const modeButtons = document.querySelectorAll('.mode-btn');
 
 // ===== Audio =====
 
@@ -262,6 +273,56 @@ function getCurrentScale() {
   };
 
   return { def, spelled, rootPc, namesByPc, inScale };
+}
+
+// Root name in the same spelling the scale table would use (e.g. Ab, not G#).
+function scaleRootName(rootPc, type) {
+  const first = bestSpelling(rootPc, scaleDefs[type])[0];
+  return practicalName(first.name, first.pc);
+}
+
+// Find all scales that contain every picked pitch class, grouped by identical note sets.
+function findMatchingScales() {
+  const pickedPcs = [...new Set(state.picked.map(p => pcOf(p.midi)))];
+  if (pickedPcs.length === 0) return [];
+
+  const groups = new Map();
+  for (let rootPc = 0; rootPc < 12; rootPc++) {
+    for (const type of SCALE_PRIORITY) {
+      const pcs = scaleDefs[type].notes.map(([semi]) => (rootPc + semi) % 12);
+      if (!pickedPcs.every(pc => pcs.includes(pc))) continue;
+
+      const mask = pcs.reduce((m, pc) => m | (1 << pc), 0);
+      if (!groups.has(mask)) groups.set(mask, { mask, members: [] });
+      groups.get(mask).members.push({ rootPc, type, priority: SCALE_PRIORITY.indexOf(type) });
+    }
+  }
+
+  const firstPickedPc = pcOf(state.picked[0].midi);
+  const result = [...groups.values()];
+  result.forEach(g => {
+    // Members whose tonic is the first picked note go first among equal types
+    g.members.sort((a, b) =>
+      a.priority - b.priority ||
+      (b.rootPc === firstPickedPc) - (a.rootPc === firstPickedPc)
+    );
+    g.priority = g.members[0].priority;
+    g.tonicPicked = g.members.some(m => pickedPcs.includes(m.rootPc));
+    // Notes of the set, starting from the first member's tonic
+    const lead = g.members[0];
+    const spelled = bestSpelling(lead.rootPc, scaleDefs[lead.type]);
+    g.notes = [...new Set(spelled.map(n => n.pc))].map(pc => ({
+      name: practicalName(spelled.find(n => n.pc === pc).name, pc),
+      picked: pickedPcs.includes(pc)
+    }));
+  });
+
+  result.sort((a, b) =>
+    a.priority - b.priority ||
+    b.tonicPicked - a.tonicPicked ||
+    a.notes.length - b.notes.length
+  );
+  return result;
 }
 
 // ===== Rendering =====
@@ -330,7 +391,7 @@ function createFretboard() {
         <div class="note-octave">${octaveOf(midi)}</div>
       `;
 
-      cell.addEventListener('click', () => handleCellClick(midi));
+      cell.addEventListener('click', () => handleCellClick(midi, stringNumber));
       row.appendChild(cell);
     }
 
@@ -417,11 +478,82 @@ function renderProgressions(scale) {
   });
 }
 
+function renderPicked() {
+  const isPicked = (string, midi) => state.picked.some(p => p.string === string && p.midi === midi);
+  document.querySelectorAll('.fret').forEach(cell => {
+    const picked = state.mode === 'search' && isPicked(Number(cell.dataset.string), Number(cell.dataset.midi));
+    cell.classList.toggle('picked', picked);
+    if (picked && !cell.classList.contains('highlight')) {
+      cell.style.setProperty('--hl-bg', noteBackground(pcOf(Number(cell.dataset.midi))));
+    }
+  });
+}
+
+function renderSearchResults() {
+  searchPanel.replaceChildren();
+
+  const info = document.createElement('div');
+  info.className = 'search-info';
+  searchPanel.appendChild(info);
+
+  if (state.picked.length === 0) {
+    info.textContent = 'Клікайте ноти мелодії на грифі: тут з\'являться гами, які містять їх усі.';
+    return;
+  }
+
+  const groups = findMatchingScales();
+  if (groups.length === 0) {
+    info.textContent = 'Жодна гама не містить усіх вибраних нот.';
+    return;
+  }
+  info.textContent = `Знайдено наборів: ${groups.length}. Зеленим — ноти, яких ще немає в мелодії.`;
+
+  const currentRootPc = state.root ? pcOf(state.root.midi) : null;
+
+  groups.forEach(g => {
+    const row = document.createElement('div');
+    row.className = 'search-group';
+
+    const chips = document.createElement('div');
+    chips.className = 'search-chips';
+    g.members.forEach(m => {
+      const chip = document.createElement('button');
+      chip.className = 'search-chip';
+      if (m.rootPc === currentRootPc && m.type === state.scaleType) chip.classList.add('active');
+      chip.textContent = `${scaleRootName(m.rootPc, m.type)} ${scaleDefs[m.type].name.toLowerCase()}`;
+      chip.addEventListener('click', () => selectSearchScale(m.rootPc, m.type));
+      chips.appendChild(chip);
+    });
+
+    const notes = document.createElement('div');
+    notes.className = 'search-notes';
+    g.notes.forEach(n => {
+      const span = document.createElement('span');
+      span.textContent = n.name;
+      if (!n.picked) span.classList.add('free');
+      notes.appendChild(span);
+    });
+
+    row.append(chips, notes);
+    searchPanel.appendChild(row);
+  });
+}
+
 function render() {
   const scale = getCurrentScale();
   renderHighlights(scale);
+  renderPicked();
   renderDegreesTable(scale);
-  renderProgressions(scale);
+
+  const searching = state.mode === 'search';
+  progressionContainer.hidden = searching;
+  searchPanel.hidden = !searching;
+  lockWrapper.hidden = searching;
+  modeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === state.mode));
+
+  if (searching) renderSearchResults();
+  else renderProgressions(scale);
+
   stringsHint.hidden = state.strings.length > 0;
 }
 
@@ -432,10 +564,47 @@ function rebuild() {
 
 // ===== Event handlers =====
 
-function handleCellClick(midi) {
+function handleCellClick(midi, stringNumber) {
   playNote(midiToFrequency(midi));
+
+  if (state.mode === 'search') {
+    const idx = state.picked.findIndex(p => p.string === stringNumber && p.midi === midi);
+    if (idx >= 0) state.picked.splice(idx, 1);
+    else state.picked.push({ string: stringNumber, midi });
+
+    // Keep the chosen scale only while it still contains all picked notes
+    const scale = getCurrentScale();
+    if (scale && !state.picked.every(p => scale.namesByPc.has(pcOf(p.midi)))) state.root = null;
+    if (state.picked.length === 0) state.root = null;
+    render();
+    return;
+  }
+
   if (lockCheckbox.checked) return;
   state.root = { midi };
+  render();
+}
+
+function selectSearchScale(rootPc, type) {
+  // Use the lowest picked note with this pitch class as the tonic, otherwise the lowest one on the neck
+  const pickedRoot = state.picked
+    .filter(p => pcOf(p.midi) === rootPc)
+    .sort((a, b) => a.midi - b.midi)[0];
+  const lowestOpen = Math.min(...state.tuning);
+  const midi = pickedRoot ? pickedRoot.midi : lowestOpen + ((rootPc - pcOf(lowestOpen) + 12) % 12);
+
+  state.root = { midi };
+  state.scaleType = type;
+  scaleTypeSelect.value = type;
+  render();
+}
+
+function setMode(mode) {
+  if (mode === state.mode) return;
+  state.mode = mode;
+  state.picked = [];
+  // Entering search starts from scratch; leaving it keeps the chosen scale
+  if (mode === 'search') state.root = null;
   render();
 }
 
@@ -485,6 +654,7 @@ function syncPresetSelect() {
 
 function clearAll() {
   state.root = null;
+  state.picked = [];
   render();
 }
 
@@ -531,6 +701,8 @@ stringCheckboxes.forEach(cb => cb.addEventListener('change', () => {
 }));
 
 document.getElementById('clear-button').addEventListener('click', clearAll);
+
+modeButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 
 state.scaleType = scaleTypeSelect.value;
 state.showFull = showFullCheckbox.checked;
